@@ -4,8 +4,13 @@ require_relative 'recommendation'
 
 
 set :server, :webrick
-set :bind, '127.0.0.1'
-set :port, 4567
+set :bind, ENV['PORT'] ? '0.0.0.0' : '127.0.0.1'
+set :port, ENV.fetch('PORT', '4567').to_i
+
+get '/ready' do
+  content_type :text
+  'OK'
+end
 
 
 get '/health' do
