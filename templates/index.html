@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en"
+      th:lang="${lang}"
+      th:classappend="${dark} ? 'dark'"
+      xmlns:th="http://www.thymeleaf.org">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title th:text="${appName}">Feyora</title>
+
+    <link rel="stylesheet" href="/style.css">
+
+</head>
+
+<body th:with="tr=${ {
+    'Fiction':'Fiksi',
+    'Self Development':'Pengembangan diri',
+    'Finance':'Keuangan',
+    'Science':'Sains',
+    'Technology':'Teknologi',
+    'Memoir':'Memoar',
+    'Other':'Lainnya',
+    'Focused':'Fokus',
+    'Reflective':'Reflektif',
+    'Motivated':'Termotivasi',
+    'Curious':'Penasaran',
+    'Calm':'Tenang',
+    'Academic':'Akademik',
+    'Personal growth':'Pengembangan diri',
+    'Inspiration':'Inspirasi',
+    'Entertainment':'Hiburan',
+    'Want to read':'Ingin dibaca',
+    'Reading':'Sedang dibaca',
+    'Finished':'Selesai'
+} }">
+
+
+    <header>
+
+        <a class="logo"
+           href="/"
+           th:text="${appName}">
+            Feyora
+        </a>
+
+        <nav th:if="${bookDetail == null}">
+
+            <a href="#discover"
+               th:text="${indo ? 'Rekomendasi' : 'Discover'}">
+            </a>
+
+            <a href="#catalog"
+               th:text="${indo ? 'Katalog' : 'Catalog'}">
+            </a>
+
+            <a href="#reading-list"
+               th:text="${indo ? 'Daftar bacaan' : 'Reading list'}">
+            </a>
+
+        </nav>
+
+
+        <form class="lang" action="/" method="get">
+
+            <input th:each="f : ${filters}"
+                th:unless="${f.key == 'lang' or f.key == 'theme'}"
+                type="hidden"
+                th:name="${f.key}"
+                th:value="${f.value}">
+
+            <button name="lang"
+                    value="en"
+                    lang="en"
+                    th:classappend="${!indo} ? 'on'">
+                English
+            </button>
+
+            <button name="lang"
+                    value="id"
+                    lang="id"
+                    th:classappend="${indo} ? 'on'">
+                Indonesia
+            </button>
+
+            <button type="submit"
+                    class="theme-toggle"
+                    name="theme"
+                    th:value="${dark ? 'light' : 'dark'}"
+                    th:text="${dark
+                        ? (indo ? '☀ Terang' : '☀ Light')
+                        : (indo ? '☾ Gelap' : '☾ Dark')}">
+            </button>
+
+</form>
+
+    </header>
+
+
+    <main>
+        <p role="alert"
+   th:if="${missingBook == true}"
+   th:text="${indo
+       ? 'Buku tidak ditemukan. Silakan cari kembali.'
+       : 'Book not found. Please search again.'}">
+</p>
+
+<main class="panel detail-page"
+      th:if="${bookDetail != null}"
+      th:with="b=${bookDetail}">
+
+    <a href="/#catalog"
+       class="detail-link"
+       th:text="${indo
+           ? '← Kembali ke katalog'
+           : '← Back to catalog'}">
+    </a>
+
+    <div class="detail-layout">
+
+        <div class="stage">
+
+            <img th:if="${b.coverId() > 0}"
+                 th:src="${b.coverUrl()}"
+                 th:alt="${b.title()}">
+
+            <div th:unless="${b.coverId() > 0}"
+                 class="cover"
+                 th:attr="data-id=${b.id()}"
+                 th:text="${b.title()}">
+            </div>
+
+        </div>
+
+        <div class="detail-info">
+
+            <h1 th:text="${b.title()}"></h1>
+
+            <p th:if="${b.id() == 1}"
+               th:text="${indo
+                   ? 'Novel karya Auryn Vientania. Dean Bjorn adalah penulis dalam cerita.'
+                   : 'A novel by Auryn Vientania. Dean Bjorn is the author within the story.'}">
+            </p>
+
+            <p th:unless="${b.id() == 1}"
+               th:text="${b.author()}">
+            </p>
+
+            <div class="row facts">
+
+                <span th:text="${indo
+                    ? (tr[b.genre()] ?: b.genre())
+                    : b.genre()}">
+                </span>
+
+                <span th:if="${b.id() > 0}"
+                      th:text="${indo
+                          ? (tr[b.mood()] ?: b.mood())
+                          : b.mood()}">
+                </span>
+
+                <span th:if="${b.id() > 0}"
+                      th:text="${indo
+                          ? (tr[b.purpose()] ?: b.purpose())
+                          : b.purpose()}">
+                </span>
+
+                <span th:if="${b.readingMinutes() > 0}"
+                      th:text="${b.readingMinutes() +
+                          (indo ? ' menit/sesi' : ' min/session')}">
+                </span>
+
+            </div>
+
+            <h2 th:text="${indo ? 'Sinopsis' : 'Synopsis'}">
+            </h2>
+
+            <p class="synopsis"
+               th:text="${synopsis}">
+            </p>
+
+            <div class="row">
+
+                <form method="post"
+                      th:unless="${savedIds.contains(b.id())}"
+                      th:action="@{/reading-list/{id}/save(id=${b.id()})}">
+
+                    <button type="submit"
+                            th:text="${indo
+                                ? '+ Simpan buku'
+                                : '+ Save book'}">
+                    </button>
+
+                </form>
+
+                <a class="btn light"
+                   href="/#reading-list"
+                   th:if="${savedIds.contains(b.id())}"
+                   th:text="${indo
+                       ? '✓ Sudah tersimpan'
+                       : '✓ Already saved'}">
+                </a>
+
+                <a th:if="${b.id() < 0}"
+                   th:href="${b.sourceUrl()}"
+                   target="_blank"
+                   rel="noopener noreferrer">
+                    Open Library ↗
+                </a>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</main>
+
+<main th:if="${bookDetail == null}">
+
+        <div class="hero">
+
+            <div>
+
+                <h1>
+
+                    <span th:text="${indo
+                        ? 'Temukan'
+                        : 'Find your'}">
+                    </span>
+
+                    <em th:text="${indo
+                        ? 'bacaanmu.'
+                        : 'next chapter.'}">
+                    </em>
+
+                </h1>
+
+                <p th:text="${indo
+                    ? 'Pilih buku sesuai suasana hati dan waktu bacamu.'
+                    : 'Find a book that fits your mood and the time you have.'}">
+                </p>
+
+                <a class="btn"
+                   href="#discover"
+                   th:text="${indo
+                       ? 'Cari buku →'
+                       : 'Find a book →'}">
+                </a>
+
+            </div>
+
+
+            <div class="art" aria-hidden="true">
+
+                <div class="novel">
+
+                    Alster Lake
+
+                    <small>Auryn Vientania</small>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <section id="discover" class="panel">
+
+            <h2 th:text="${indo
+                ? 'Mau baca apa hari ini?'
+                : 'What are you in the mood for?'}">
+            </h2>
+
+
+            <form action="/#discover" method="get">
+
+                <input type="hidden"
+                       name="recommend"
+                       value="true">
+
+
+                <div class="fields">
+
+
+                    <label>
+
+                        Genre
+
+                        <select name="genre">
+
+                            <option value=""
+                                    th:text="${indo
+                                        ? 'Semua'
+                                        : 'Any genre'}">
+                            </option>
+
+                            <option th:each="g : ${genres}"
+                                    th:value="${g}"
+                                    th:selected="${filters['genre'] == g}"
+                                    th:text="${indo ? (tr[g] ?: g) : g}">
+                            </option>
+
+                        </select>
+
+                    </label>
+
+
+                    <label>
+
+                        <span th:text="${indo
+                            ? 'Suasana hati'
+                            : 'Mood'}">
+                        </span>
+
+                        <select name="mood">
+
+                            <option value=""
+                                    th:text="${indo
+                                        ? 'Semua'
+                                        : 'Any mood'}">
+                            </option>
+
+                            <option th:each="m : ${moods}"
+                                    th:value="${m}"
+                                    th:selected="${filters['mood'] == m}"
+                                    th:text="${indo ? (tr[m] ?: m) : m}">
+                            </option>
+
+                        </select>
+
+                    </label>
+
+
+                    <label>
+
+                        <span th:text="${indo
+                            ? 'Tujuan membaca'
+                            : 'Reading goal'}">
+                        </span>
+
+                        <select name="purpose">
+
+                            <option value=""
+                                    th:text="${indo
+                                        ? 'Semua'
+                                        : 'Any goal'}">
+                            </option>
+
+                            <option th:each="p : ${purposes}"
+                                    th:value="${p}"
+                                    th:selected="${filters['purpose'] == p}"
+                                    th:text="${indo ? (tr[p] ?: p) : p}">
+                            </option>
+
+                        </select>
+
+                    </label>
+
+
+                    <label>
+
+                        <span th:text="${indo
+                            ? 'Waktu baca'
+                            : 'Reading time'}">
+                        </span>
+
+                        <select name="minutes">
+
+                            <option value="0"
+                                    th:text="${indo
+                                        ? 'Bebas'
+                                        : 'Any duration'}">
+                            </option>
+
+                            <option th:each="n : ${ {'15','20','30','45','60'} }"
+                                    th:value="${n}"
+                                    th:selected="${filters['minutes'] == n}"
+                                    th:text="${n + (indo ? ' menit' : ' minutes')}">
+                            </option>
+
+                        </select>
+
+                    </label>
+
+                </div>
+
+
+                <div class="row">
+
+                    <label class="check">
+
+                        <input type="checkbox"
+                               name="includeOnline"
+                               value="true"
+                               th:checked="${filters['includeOnline'] == 'true'}">
+
+                        <span th:text="${indo
+                            ? 'Sertakan buku dari Open Library'
+                            : 'Include Open Library books'}">
+                        </span>
+
+                    </label>
+
+                    <a href="/#discover"
+                       th:text="${indo ? 'Atur ulang' : 'Reset'}">
+                    </a>
+
+                    <button type="submit"
+                            th:text="${indo
+                                ? 'Cari rekomendasi'
+                                : 'Find my books'}">
+                    </button>
+
+                </div>
+
+            </form>
+
+
+            <p role="alert"
+               th:if="${showRecommendations and onlineNotice != null}"
+               th:text="${onlineNotice}">
+            </p>
+
+            <p role="alert"
+               th:if="${recommendationError != null}"
+               th:text="${recommendationError}">
+            </p>
+
+
+            <div th:if="${showRecommendations and recommendationError == null}">
+
+                <h3 th:text="${indo
+                    ? 'Rekomendasi untukmu'
+                    : 'Your recommendations'}">
+                </h3>
+
+                <p th:if="${recommendations.isEmpty()}"
+                   th:text="${indo
+                       ? 'Coba ubah pilihanmu.'
+                       : 'Try different preferences.'}">
+                </p>
+
+
+                <article class="row item"
+                         th:each="pick : ${recommendations}"
+                         th:with="b=${pick.book()}">
+
+                    <div class="grow">
+
+                        <strong th:text="${b.title()}">
+                        </strong>
+
+                        <a class="detail-link"
+                            th:href="@{/(detail=${b.id()})}"
+                            th:text="${indo ? 'Lihat detail →' : 'View details →'}">
+                        </a>
+
+                        <p th:text="${b.author()}">
+                        </p>
+
+
+                        <small th:each="r : ${pick.reasons()}"
+                               th:switch="${r}">
+
+                            <span th:case="'genre'">
+                                Genre
+                            </span>
+
+                            <span th:case="'mood'"
+                                  th:text="${indo
+                                      ? 'Suasana hati'
+                                      : 'Mood'}">
+                            </span>
+
+                            <span th:case="'purpose'"
+                                  th:text="${indo
+                                      ? 'Tujuan'
+                                      : 'Goal'}">
+                            </span>
+
+                            <span th:case="'minutes'"
+                                  th:text="${indo
+                                      ? 'Durasi'
+                                      : 'Duration'}">
+                            </span>
+
+                            <span th:case="'explore'"
+                                  th:text="${indo
+                                      ? 'Pilihan katalog'
+                                      : 'Catalog pick'}">
+                            </span>
+
+                        </small>
+
+                    </div>
+
+
+                    <b th:if="${pick.score() > 0}"
+                       th:text="${pick.score() + (indo ? '% cocok' : '% match')}">
+                    </b>
+
+
+                    <span th:if="${savedIds.contains(b.id())}"
+                          th:text="${indo
+                              ? 'Tersimpan'
+                              : 'Saved'}">
+                    </span>
+
+
+                    <form th:unless="${savedIds.contains(b.id())}"
+                          method="post"
+                          th:action="@{/reading-list/{id}/save(id=${b.id()})}">
+
+                        <button type="submit"
+                                th:text="${indo
+                                    ? '+ Simpan'
+                                    : '+ Save'}">
+                        </button>
+
+                    </form>
+
+                </article>
+
+            </div>
+
+        </section>
+
+
+        <section id="catalog">
+
+            <h2 th:text="${indo
+                ? 'Katalog buku'
+                : 'Book catalog'}">
+            </h2>
+
+
+            <form class="row"
+                  action="/#catalog"
+                  method="get">
+
+                <input class="grow"
+                       type="search"
+                       name="q"
+                       maxlength="120"
+                       th:value="${filters['q']}"
+                       th:placeholder="${indo
+                           ? 'Cari judul atau penulis'
+                           : 'Search by title or author'}"
+                       th:attr="aria-label=${indo
+                           ? 'Cari buku'
+                           : 'Search books'}">
+
+
+                <select name="catalogGenre"
+                        aria-label="Genre">
+
+                    <option value=""
+                            th:text="${indo
+                                ? 'Semua genre'
+                                : 'All genres'}">
+                    </option>
+
+                    <option th:each="g : ${genres}"
+                            th:value="${g}"
+                            th:selected="${filters['catalogGenre'] == g}"
+                            th:text="${indo ? (tr[g] ?: g) : g}">
+                    </option>
+
+                </select>
+
+
+                <button type="submit"
+                        th:text="${indo
+                            ? 'Cari lokal'
+                            : 'Search local'}">
+                </button>
+
+
+                <button class="light"
+                        type="submit"
+                        name="online"
+                        value="true"
+                        th:text="${indo
+                            ? 'Cari online ↗'
+                            : 'Search online ↗'}">
+                </button>
+
+
+                <a href="/#catalog"
+                   th:text="${indo
+                       ? 'Reset'
+                       : 'Clear'}">
+                </a>
+
+            </form>
+
+
+            <p role="alert"
+               th:if="${onlineSearch and onlineNotice != null}"
+               th:text="${onlineNotice}">
+            </p>
+
+
+            <th:block th:each="remote : ${ {true,false} }">
+
+                <div th:if="${!remote or (onlineSearch and onlineNotice == null)}"
+                     th:with="items=${remote ? onlineResults : catalog}">
+
+
+                    <h3 th:if="${remote}"
+                        th:text="${indo
+                            ? 'Hasil online sementara'
+                            : 'Temporary online results'}">
+                    </h3>
+
+
+                    <h3 th:unless="${remote}"
+                        th:text="${items.size()
+                            + (indo ? ' dari ' : ' of ')
+                            + totalBooks
+                            + (indo ? ' buku' : ' books')}">
+                    </h3>
+
+
+                    <p th:if="${items.isEmpty()}"
+                       th:text="${indo
+                           ? 'Coba judul atau genre lain.'
+                           : 'Try another title or genre.'}">
+                    </p>
+
+
+                    <div class="grid">
+
+                        <article class="card"
+                                 th:each="b : ${items}">
+
+
+                            <div class="stage">
+
+                                <img th:if="${b.coverId() > 0}"
+                                     th:src="${b.coverUrl()}"
+                                     loading="lazy"
+                                     alt="">
+
+                                <div th:unless="${b.coverId() > 0}"
+                                    class="cover"
+                                    th:attr="data-id=${b.id()}"
+                                    aria-hidden="true"
+                                    th:text="${b.title()}">
+                                </div>
+
+                            </div>
+
+
+                            <small th:text="${indo
+                                ? (tr[b.genre()] ?: b.genre())
+                                : b.genre()}">
+                            </small>
+
+
+                            <strong th:text="${b.title()}">
+                            </strong>
+
+                            <a class="detail-link"
+                                th:href="@{/(detail=${b.id()})}"
+                                th:text="${indo ? 'Lihat detail →' : 'View details →'}">
+                            </a>
+
+                            <p th:text="${b.author()}">
+                            </p>
+
+
+                            <span th:if="${b.readingMinutes() > 0}"
+                                  th:text="${b.readingMinutes()
+                                      + (indo ? ' menit/sesi' : ' min/session')}">
+                            </span>
+
+
+                            <a th:if="${b.id() < 0}"
+                               th:href="${b.sourceUrl()}"
+                               target="_blank"
+                               rel="noopener">
+
+                                Open Library ↗
+
+                            </a>
+
+
+                            <b th:if="${savedIds.contains(b.id())}"
+                               th:text="${indo
+                                   ? '✓ Tersimpan'
+                                   : '✓ Saved'}">
+                            </b>
+
+
+                            <form th:unless="${savedIds.contains(b.id())}"
+                                  method="post"
+                                  th:action="@{/reading-list/{id}/save(id=${b.id()})}">
+
+                                <button class="light"
+                                        type="submit"
+                                        th:text="${indo
+                                            ? '+ Simpan'
+                                            : '+ Save book'}">
+                                </button>
+
+                            </form>
+
+                        </article>
+
+                    </div>
+
+                </div>
+
+            </th:block>
+
+        </section>
+
+
+        <section id="reading-list" class="panel">
+
+            <h2 th:text="${indo
+                ? 'Daftar bacaanku'
+                : 'My reading list'}">
+            </h2>
+
+
+            <p th:text="${readingList.size()
+                + (indo ? ' tersimpan · ' : ' saved · ')
+                + finishedCount
+                + (indo ? ' selesai' : ' finished')}">
+            </p>
+
+
+            <div role="status"
+                 th:if="${message != null}"
+                 th:switch="${message}">
+
+                <p th:case="'saved'"
+                   th:text="${indo
+                       ? 'Buku berhasil disimpan.'
+                       : 'Book saved successfully.'}">
+                </p>
+
+                <p th:case="'updated'"
+                   th:text="${indo
+                       ? 'Progres berhasil diperbarui.'
+                       : 'Reading progress updated.'}">
+                </p>
+
+                <p th:case="'removed'"
+                   th:text="${indo
+                       ? 'Buku berhasil dihapus.'
+                       : 'Book removed successfully.'}">
+                </p>
+
+                <p th:case="'duplicateOrExpired'"
+                   th:text="${indo
+                       ? 'Buku sudah tersimpan atau hasil pencarian kedaluwarsa.'
+                       : 'Already saved or search expired.'}">
+                </p>
+
+                <p th:case="*"
+                   th:text="${indo
+                       ? 'Periksa buku dan progres.'
+                       : 'Check the book and progress.'}">
+                </p>
+
+            </div>
+
+            <a th:if="${readingList.isEmpty()}"
+               href="#catalog"
+               th:text="${indo
+                   ? 'Pilih buku dari katalog ↑'
+                   : 'Browse the catalog ↑'}">
+            </a>
+
+
+            <article class="row item"
+                     th:each="e : ${readingList}"
+                     th:with="b=${e.book()}">
+
+
+                <div class="grow">
+
+                    <strong th:text="${b.title()}">
+                    </strong>
+
+                    <a class="detail-link"
+                        th:href="@{/(detail=${b.id()})}"
+                        th:text="${indo ? 'Lihat detail →' : 'View details →'}">
+                    </a>
+
+                    <p th:text="${b.author()}">
+                    </p>
+
+
+                    <progress max="100"
+                              th:value="${e.progress()}"
+                              th:attr="aria-label=${b.title()}">
+                    </progress>
+
+
+                    <span th:text="${e.progress() + '%'}">
+                    </span>
+
+                </div>
+
+
+                <form class="row"
+                      method="post"
+                      th:action="@{/reading-list/{id}/update(id=${b.id()})}">
+
+
+                    <select name="status"
+                            aria-label="Status">
+
+                        <option th:each="s : ${ {'Want to read','Reading','Finished'} }"
+                                th:value="${s}"
+                                th:selected="${s == e.status()}"
+                                th:text="${indo ? tr[s] : s}">
+                        </option>
+
+                    </select>
+
+
+                    <input type="number"
+                           name="progress"
+                           min="0"
+                           max="100"
+                           required
+                           th:value="${e.progress()}"
+                           th:attr="aria-label=${indo
+                               ? 'Progres (%)'
+                               : 'Progress (%)'}">
+
+
+                    <button type="submit"
+                            th:text="${indo
+                                ? 'Perbarui'
+                                : 'Update'}">
+                    </button>
+
+                </form>
+
+
+                <form method="post"
+                      th:action="@{/reading-list/{id}/remove(id=${b.id()})}">
+
+                    <button class="remove"
+                            type="submit"
+                            th:text="${indo
+                                ? 'Hapus'
+                                : 'Remove'}">
+                    </button>
+
+                </form>
+
+            </article>
+
+        </section>
+
+    </main>
+
+</body>
+
+</html>
